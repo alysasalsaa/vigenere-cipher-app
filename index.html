@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vigenère Cipher</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: #0a0f1e;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      color: #f8fafc;
+      padding: 32px 16px 48px;
+      gap: 20px;
+    }
+
+    /* ── Header ── */
+    .header { text-align: center; }
+
+    h1 {
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: #f8fafc;
+    }
+
+    h1 span { color: #f59e0b; }
+
+    .subtitle {
+      font-size: 0.85rem;
+      color: #64748b;
+      margin-top: 5px;
+    }
+
+    /* ── Card ── */
+    .card {
+      width: 100%;
+      max-width: 580px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 20px;
+      padding: 26px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .section-title {
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #f59e0b;
+    }
+
+    /* ── Fields ── */
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #94a3b8;
+    }
+
+    .field textarea,
+    .field input[type="text"] {
+      padding: 11px 14px;
+      background: #0f172a;
+      border: 1.5px solid #334155;
+      border-radius: 10px;
+      color: #f8fafc;
+      font-size: 0.92rem;
+      font-family: 'Courier New', monospace;
+      outline: none;
+      resize: vertical;
+      transition: border-color 0.2s;
+      width: 100%;
+    }
+
+    .field textarea { min-height: 88px; }
+    .field textarea:focus,
+    .field input[type="text"]:focus { border-color: #f59e0b; }
+    .field input[type="text"].error { border-color: #ef4444; }
+
+    .field .hint {
+      font-size: 0.72rem;
+      color: #475569;
+    }
+
+    /* ── Buttons ── */
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      flex: 1;
+      min-width: 110px;
+      padding: 12px;
+      border: none;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: 0.4px;
+      transition: transform 0.15s, opacity 0.2s;
+    }
+
+    .btn:hover:not(:disabled)  { transform: scale(1.03); }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.3; cursor: not-allowed; transform: none; }
+
+    .btn-encrypt {
+      background: linear-gradient(135deg, #f59e0b, #b45309);
+      color: #fff;
+      box-shadow: 0 0 16px rgba(245,158,11,0.3);
+    }
+
+    .btn-decrypt {
+      background: linear-gradient(135deg, #6366f1, #4338ca);
+      color: #fff;
+      box-shadow: 0 0 16px rgba(99,102,241,0.3);
+    }
+
+    .btn-compare {
+      background: linear-gradient(135deg, #22c55e, #15803d);
+      color: #fff;
+      box-shadow: 0 0 16px rgba(34,197,94,0.3);
+      display: none;
+    }
+
+    .btn-reset {
+      background: #1e293b;
+      border: 1.5px solid #334155;
+      color: #64748b;
+    }
+
+    .btn-reset:hover:not(:disabled) { color: #f8fafc; border-color: #64748b; }
+
+    hr { border: none; border-top: 1px solid #334155; }
+
+    /* ── Result box ── */
+    .result-box {
+      background: #0f172a;
+      border: 1.5px solid #334155;
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-family: 'Courier New', monospace;
+      font-size: 0.92rem;
+      color: #f8fafc;
+      min-height: 60px;
+      word-break: break-all;
+      line-height: 1.6;
+      white-space: pre-wrap;
+    }
+
+    .result-box.empty { color: #334155; font-style: italic; }
+    .result-box.encrypted { color: #fbbf24; }
+    .result-box.decrypted { color: #818cf8; }
+
+    .result-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #64748b;
+      margin-bottom: 6px;
+    }
+
+    /* ── Status / compare ── */
+    .status-box {
+      display: none;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      line-height: 1.5;
+    }
+
+    .status-box.match {
+      background: #052e16;
+      border: 1px solid #166534;
+      color: #22c55e;
+    }
+
+    .status-box.mismatch {
+      background: #1c0505;
+      border: 1px solid #7f1d1d;
+      color: #ef4444;
+    }
+
+    .status-box.warn {
+      background: #1c1003;
+      border: 1px solid #92400e;
+      color: #fbbf24;
+    }
+
+    /* ── Step indicator ── */
+    .steps {
+      display: flex;
+      align-items: center;
+      gap: 0;
+    }
+
+    .step {
+      flex: 1;
+      text-align: center;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 6px 4px;
+      border-bottom: 2px solid #334155;
+      color: #334155;
+      transition: all 0.2s;
+    }
+
+    .step.active {
+      color: #f59e0b;
+      border-color: #f59e0b;
+    }
+
+    .step.done {
+      color: #22c55e;
+      border-color: #22c55e;
+    }
+
+    /* ── Reflection ── */
+    .reflection {
+      width: 100%;
+      max-width: 580px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 18px 22px;
+    }
+
+    .ref-title {
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #f59e0b;
+      margin-bottom: 14px;
+    }
+
+    .ref-q {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #e2e8f0;
+      margin-bottom: 5px;
+    }
+
+    .ref-a {
+      font-size: 0.78rem;
+      color: #94a3b8;
+      line-height: 1.6;
+      margin-bottom: 14px;
+      padding-left: 10px;
+      border-left: 2px solid #334155;
+    }
+
+    .ref-a:last-child { margin-bottom: 0; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>Vigenère <span>Cipher</span></h1>
+    <p class="subtitle">Classical polyalphabetic substitution encryption</p>
+  </div>
+
+  <div class="card">
+
+    <!-- Step indicator -->
+    <div class="steps">
+      <div class="step active" id="step1">1 · Input</div>
+      <div class="step" id="step2">2 · Encrypted</div>
+      <div class="step" id="step3">3 · Decrypted</div>
+    </div>
+
+    <div class="section-title">Plain Text &amp; Key</div>
+
+    <!-- Plain text -->
+    <div class="field">
+      <label>Plain Text Message</label>
+      <textarea id="plainText" placeholder="Enter your message here…"></textarea>
+    </div>
+
+    <!-- Key -->
+    <div class="field">
+      <label>Encryption Key</label>
+      <input type="text" id="keyInput" placeholder="e.g. SECRET" />
+      <span class="hint">Letters only (A–Z). Non-letter characters in the message are kept as-is.</span>
+    </div>
+
+    <!-- Error -->
+    <div class="status-box warn" id="errorBox"></div>
+
+    <!-- Buttons -->
+    <div class="btn-row">
+      <button class="btn btn-encrypt" id="btnEncrypt" onclick="encrypt()">🔒 Encrypt</button>
+      <button class="btn btn-decrypt" id="btnDecrypt" onclick="decrypt()" disabled>🔓 Decrypt</button>
+      <button class="btn btn-compare" id="btnCompare" onclick="compare()">⚖ Compare</button>
+      <button class="btn btn-reset"   onclick="reset()">↺ Reset</button>
+    </div>
+
+    <hr>
+
+    <!-- Result -->
+    <div>
+      <div class="result-label" id="resultLabel">Result</div>
+      <div class="result-box empty" id="resultBox">Result will appear here…</div>
+    </div>
+
+    <!-- Compare status -->
+    <div class="status-box" id="compareBox"></div>
+
+  </div>
+
+  <!-- Developer reflection -->
+  <div class="reflection">
+    <div class="ref-title">🔍 Security Reflection</div>
+
+    <div class="ref-q">Would you feel confident encrypting financial information using the Vigenère Cipher?</div>
+    <div class="ref-a">
+      No. The Vigenère Cipher is a classical cipher that is easily broken with modern techniques.
+      It is vulnerable to frequency analysis and the Kasiski examination, which can reveal both the
+      key length and the key itself. Financial data requires strong modern algorithms like AES-256.
+    </div>
+
+    <div class="ref-q">How would you detect that a message was encrypted using the Vigenère Cipher?</div>
+    <div class="ref-a">
+      By analyzing the ciphertext for repeating patterns at regular intervals (Kasiski test),
+      or by computing the Index of Coincidence. A value near 0.065 (for English) suggests a
+      polyalphabetic cipher like Vigenère rather than a truly random or modern cipher.
+    </div>
+
+    <div class="ref-q">How would you go about cracking this encryption?</div>
+    <div class="ref-a">
+      First, determine the key length using the Kasiski examination or Index of Coincidence.
+      Then split the ciphertext into groups based on the key length and apply frequency analysis
+      to each group independently — treating each as a simple Caesar cipher — to recover the key.
+    </div>
+  </div>
+
+  <script>
+    /* ═══════════════════════════════════
+       Vigenère Core — no eval(), no libs
+    ═══════════════════════════════════ */
+    function vigenere(text, key, mode) {
+      const k   = key.toUpperCase().replace(/[^A-Z]/g, '');
+      let result = '';
+      let ki    = 0; // key index advances only for alpha chars
+
+      for (let i = 0; i < text.length; i++) {
+        const ch   = text[i];
+        const code = ch.charCodeAt(0);
+
+        if (code >= 65 && code <= 90) {
+          // uppercase letter
+          const shift = k.charCodeAt(ki % k.length) - 65;
+          const enc   = mode === 'encrypt'
+            ? (code - 65 + shift) % 26
+            : (code - 65 - shift + 26) % 26;
+          result += String.fromCharCode(enc + 65);
+          ki++;
+        } else if (code >= 97 && code <= 122) {
+          // lowercase letter
+          const shift = k.charCodeAt(ki % k.length) - 65;
+          const enc   = mode === 'encrypt'
+            ? (code - 97 + shift) % 26
+            : (code - 97 - shift + 26) % 26;
+          result += String.fromCharCode(enc + 97);
+          ki++;
+        } else {
+          // non-alpha: keep as-is, key index does NOT advance
+          result += ch;
+        }
+      }
+      return result;
+    }
+
+    /* ═══════════════════════════════════
+       State
+    ═══════════════════════════════════ */
+    let encryptedText = '';
+    let originalPlain = '';
+
+    /* ═══════════════════════════════════
+       Validate key
+    ═══════════════════════════════════ */
+    function validateKey(key) {
+      return /^[A-Za-z]+$/.test(key.trim());
+    }
+
+    /* ═══════════════════════════════════
+       UI helpers
+    ═══════════════════════════════════ */
+    function showError(msg) {
+      const box = document.getElementById('errorBox');
+      box.textContent   = '⚠ ' + msg;
+      box.style.display = 'block';
+    }
+
+    function clearError() {
+      const box = document.getElementById('errorBox');
+      box.style.display = 'none';
+      box.textContent   = '';
+    }
+
+    function setResult(text, type, label) {
+      const box = document.getElementById('resultBox');
+      const lbl = document.getElementById('resultLabel');
+      box.textContent = text;
+      box.className   = 'result-box ' + (text ? type : 'empty');
+      lbl.textContent = label || 'Result';
+    }
+
+    function setStep(n) {
+      [1,2,3].forEach(i => {
+        const el = document.getElementById('step' + i);
+        el.className = 'step' + (i < n ? ' done' : i === n ? ' active' : '');
+      });
+    }
+
+    /* ═══════════════════════════════════
+       Actions
+    ═══════════════════════════════════ */
+    function encrypt() {
+      clearError();
+      document.getElementById('compareBox').style.display = 'none';
+      document.getElementById('btnCompare').style.display = 'none';
+
+      const plain = document.getElementById('plainText').value;
+      const key   = document.getElementById('keyInput').value.trim();
+
+      if (!plain.trim()) { showError('Please enter a plain text message.'); return; }
+      if (!key)          { showError('Please enter an encryption key.'); return; }
+      if (!validateKey(key)) {
+        showError('Encryption key must contain only letters (A–Z).');
+        document.getElementById('keyInput').classList.add('error');
+        return;
+      }
+
+      document.getElementById('keyInput').classList.remove('error');
+      originalPlain = plain;
+      encryptedText = vigenere(plain, key, 'encrypt');
+
+      setResult(encryptedText, 'encrypted', 'Encrypted Message');
+      document.getElementById('btnDecrypt').disabled = false;
+      setStep(2);
+    }
+
+    function decrypt() {
+      clearError();
+      document.getElementById('compareBox').style.display = 'none';
+
+      const key = document.getElementById('keyInput').value.trim();
+      if (!key || !validateKey(key)) {
+        showError('Please enter a valid encryption key to decrypt.');
+        return;
+      }
+
+      const decrypted = vigenere(encryptedText, key, 'decrypt');
+      setResult(decrypted, 'decrypted', 'Decrypted Message');
+      document.getElementById('btnCompare').style.display = 'block';
+      setStep(3);
+    }
+
+    function compare() {
+      const resultBox = document.getElementById('resultBox');
+      const decrypted = resultBox.textContent;
+      const box       = document.getElementById('compareBox');
+
+      if (decrypted === originalPlain) {
+        box.className   = 'status-box match';
+        box.textContent = '✅ Match! The decrypted text is identical to the original plain text.';
+      } else {
+        box.className   = 'status-box mismatch';
+        box.innerHTML   =
+          '✕ Mismatch detected!<br>' +
+          '<small>Original: ' + escHtml(originalPlain) + '</small><br>' +
+          '<small>Decrypted: ' + escHtml(decrypted) + '</small>';
+      }
+      box.style.display = 'block';
+    }
+
+    function reset() {
+      document.getElementById('plainText').value  = '';
+      document.getElementById('keyInput').value   = '';
+      document.getElementById('keyInput').classList.remove('error');
+      encryptedText = '';
+      originalPlain = '';
+      clearError();
+      setResult('', 'empty', 'Result');
+      document.getElementById('resultBox').textContent = 'Result will appear here…';
+      document.getElementById('btnDecrypt').disabled   = true;
+      document.getElementById('btnCompare').style.display = 'none';
+      document.getElementById('compareBox').style.display = 'none';
+      setStep(1);
+    }
+
+    function escHtml(s) {
+      return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    /* ── Enter key on key input ── */
+    document.getElementById('keyInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') encrypt();
+      document.getElementById('keyInput').classList.remove('error');
+    });
+  </script>
+</body>
+</html>
